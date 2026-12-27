@@ -34,18 +34,9 @@ namespace Utp
 			}
 
 			// Prepare the server endpoint using the Relay server IP and port
-			var serverEndpoint = NetworkEndPoint.Parse(endpoint.Host, (ushort)endpoint.Port);
-
-			// UTP uses pointers instead of managed arrays for performance reasons, so we use these helper functions to convert them
-			var allocationIdBytes = ConvertFromAllocationIdBytes(allocation.AllocationIdBytes);
-			var connectionData = ConvertConnectionData(allocation.ConnectionData);
-			var key = ConvertFromHMAC(allocation.Key);
-
-			// Prepare the Relay server data and compute the nonce value
-			// The host passes its connectionData twice into this function
-			var relayServerData = new RelayServerData(ref serverEndpoint, 0, ref allocationIdBytes, ref connectionData,
-				ref connectionData, ref key, connectionTypeString == "dtls");
-			relayServerData.ComputeNewNonce();
+			// Transport 2.x copies the byte arrays and computes the nonce itself
+			var relayServerData = new RelayServerData(endpoint.Host, (ushort)endpoint.Port, allocation.AllocationIdBytes,
+				allocation.ConnectionData, allocation.ConnectionData, allocation.Key, connectionTypeString == "dtls");
 
 			return relayServerData;
 		}
@@ -75,19 +66,9 @@ namespace Utp
 			}
 
 			// Prepare the server endpoint using the Relay server IP and port
-			var serverEndpoint = NetworkEndPoint.Parse(endpoint.Host, (ushort)endpoint.Port);
-
-			// UTP uses pointers instead of managed arrays for performance reasons, so we use these helper functions to convert them
-			var allocationIdBytes = ConvertFromAllocationIdBytes(allocation.AllocationIdBytes);
-			var connectionData = ConvertConnectionData(allocation.ConnectionData);
-			var hostConnectionData = ConvertConnectionData(allocation.HostConnectionData);
-			var key = ConvertFromHMAC(allocation.Key);
-
-			// Prepare the Relay server data and compute the nonce values
-			// A player joining the host passes its own connectionData as well as the host's
-			var relayServerData = new RelayServerData(ref serverEndpoint, 0, ref allocationIdBytes, ref connectionData,
-				ref hostConnectionData, ref key, connectionTypeString == "dtls");
-			relayServerData.ComputeNewNonce();
+			// Transport 2.x copies the byte arrays and computes the nonce itself
+			var relayServerData = new RelayServerData(endpoint.Host, (ushort)endpoint.Port, allocation.AllocationIdBytes,
+				allocation.ConnectionData, allocation.HostConnectionData, allocation.Key, connectionTypeString == "dtls");
 
 			return relayServerData;
 		}
@@ -108,39 +89,6 @@ namespace Utp
         }
 
 		#region Helper Methods
-
-		private static RelayAllocationId ConvertFromAllocationIdBytes(byte[] allocationIdBytes)
-		{
-			unsafe
-			{
-				fixed (byte* ptr = allocationIdBytes)
-				{
-					return RelayAllocationId.FromBytePointer(ptr, allocationIdBytes.Length);
-				}
-			}
-		}
-
-		private static RelayConnectionData ConvertConnectionData(byte[] connectionData)
-		{
-			unsafe
-			{
-				fixed (byte* ptr = connectionData)
-				{
-					return RelayConnectionData.FromBytePointer(ptr, RelayConnectionData.k_Length);
-				}
-			}
-		}
-
-		private static RelayHMACKey ConvertFromHMAC(byte[] hmac)
-		{
-			unsafe
-			{
-				fixed (byte* ptr = hmac)
-				{
-					return RelayHMACKey.FromBytePointer(ptr, RelayHMACKey.k_Length);
-				}
-			}
-		}
 
 		private static RelayServerEndpoint GetEndpointForConnectionType(List<RelayServerEndpoint> endpoints, string connectionType)
 		{

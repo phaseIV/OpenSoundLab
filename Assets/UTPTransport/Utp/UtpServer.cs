@@ -303,7 +303,7 @@ namespace Utp
 			settings.WithFragmentationStageParameters(payloadCapacity: UtpTransport.FragmentedPayloadCapacity);
 
 			//Create IPV4 endpoint
-			NetworkEndPoint endpoint = NetworkEndPoint.AnyIpv4;
+			NetworkEndpoint endpoint = NetworkEndpoint.AnyIpv4;
 			endpoint.Port = port;
 
 			if (useRelay)
@@ -496,7 +496,7 @@ namespace Utp
 			//If a connection was found, get its address
 			if (TryGetConnection(connectionId, out Unity.Networking.Transport.NetworkConnection connection))
 			{
-				NetworkEndPoint endpoint = driver.RemoteEndPoint(connection);
+				NetworkEndpoint endpoint = driver.GetRemoteEndpoint(connection);
 				return endpoint.Address;
 			}
 			else
